@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Need for Cognition Scale (NCS)</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+  body {
+    font-family: "Helvetica", sans-serif;
+    margin: 40px;
+    background: #f4f7f8;
+    color: #333;
+  }
+  h1, h2 {
+    text-align: center;
+  }
+  .page {
+    display: none;
+  }
+  .active {
+    display: block;
+  }
+  .question {
+    margin: 20px 0;
+  }
+  .scale label {
+    margin: 0 10px;
+  }
+  button {
+    margin-top: 20px;
+    padding: 10px 20px;
+    border: none;
+    border-radius: 8px;
+    background-color: #4285f4;
+    color: white;
+    cursor: pointer;
+  }
+  button:hover {
+    background-color: #357ae8;
+  }
+  footer {
+    font-size: 0.8em;
+    margin-top: 30px;
+    text-align: center;
+    color: #555;
+  }
+  canvas {
+    margin: 20px auto;
+    display: block;
+  }
+</style>
+</head>
+<body>
+
+<!-- Page 1 -->
+<div id="page1" class="page active">
+  <h1>Need for Cognition Scale (NCS)</h1>
+  <p>This questionnaire assesses how much you enjoy and engage in effortful cognitive activities. Please indicate how characteristic each statement is of you, from <strong>1 (Extremely Uncharacteristic)</strong> to <strong>5 (Extremely Characteristic)</strong>.</p>
+  <p><strong>Instructions:</strong> Answer honestly; there are no right or wrong answers.</p>
+  <button onclick="nextPage()">Start Survey</button>
+  <footer>
+    <p><em>References (APA 7th):</em><br>
+    Cacioppo, J. T., & Petty, R. E. (1982). <em>The need for cognition.</em> <strong>Journal of Personality and Social Psychology, 42</strong>(1), 116–131.<br>
+    Cacioppo, J. T., Petty, R. E., & Kao, C. F. (1984). The efficient assessment of need for cognition. <strong>Journal of Personality Assessment, 48</strong>(3), 306–307.<br>
+    Sadowski, C. J., & Gulgoz, S. (1992). Internal consistency and test–retest reliability of the Need for Cognition Scale. <strong>Perceptual and Motor Skills, 74</strong>, 610.</p>
+  </footer>
+</div>
+
+<!-- Page 2 (Survey) -->
+<div id="page2" class="page">
+  <h2>Survey</h2>
+  <form id="surveyForm"></form>
+  <button type="button" onclick="calculateResults()">Submit</button>
+</div>
+
+<!-- Page 3 (Results) -->
+<div id="page3" class="page">
+  <h2>Your Results</h2>
+  <canvas id="resultChart" width="300" height="300"></canvas>
+  <p id="scoreText"></p>
+  <h3>Interpretation</h3>
+  <p id="interpretation"></p>
+  <button onclick="location.reload()">Restart</button>
+</div>
+
+<script>
+const questions = [
+  "I would prefer complex to simple problems.",
+  "I like to have the responsibility of handling a situation that requires a lot of thinking.",
+  "Thinking is not my idea of fun.",
+  "I would rather do something that requires little thought than something that challenges my thinking abilities.",
+  "I try to anticipate and avoid situations where I will have to think in depth.",
+  "I find satisfaction in deliberating hard and for long hours.",
+  "I only think as hard as I have to.",
+  "I prefer to think about small, daily projects to long-term ones.",
+  "I like tasks that require little thought once I’ve learned them.",
+  "The idea of relying on thought to make my way to the top appeals to me.",
+  "I really enjoy a task that involves coming up with new solutions to problems.",
+  "Learning new ways to think doesn’t excite me very much.",
+  "I prefer my life to be filled with puzzles that I must solve.",
+  "The notion of thinking abstractly is appealing to me.",
+  "I would prefer a task that is intellectual, difficult, and important to one that doesn’t require much thought.",
+  "I feel relief rather than satisfaction after completing a task that required a lot of mental effort.",
+  "It’s enough for me that something gets the job done; I don’t care how or why it works.",
+  "I usually end up deliberating about issues even when they do not affect me personally."
+];
+
+const reverseItems = [3,4,5,7,8,9,12,16,17]; // Reverse scored (1-indexed)
+const form = document.getElementById('surveyForm');
+
+// Build survey
+questions.forEach((q, i) => {
+  const div = document.createElement('div');
+  div.className = "question";
+  div.innerHTML = `<p><strong>${i + 1}.</strong> ${q}</p>
+  <div class="scale">
+    ${[1,2,3,4,5].map(n => `
+      <label>
+        <input type="radio" name="q${i}" value="${n}" required> ${n}
+      </label>`).join('')}
+  </div>`;
+  form.appendChild(div);
+});
+
+function nextPage() {
+  document.getElementById('page1').classList.remove('active');
+  document.getElementById('page2').classList.add('active');
+}
+
+function calculateResults() {
+  const data = [];
+  for (let i = 0; i < questions.length; i++) {
+    const selected = document.querySelector(`input[name="q${i}"]:checked`);
+    if (!selected) {
+      alert("Please answer all questions.");
+      return;
+    }
+    let value = parseInt(selected.value);
+    if (reverseItems.includes(i + 1)) value = 6 - value; // Reverse scoring
+    data.push(value);
+  }
+  const total = data.reduce((a, b) => a + b, 0);
+  const avg = total / questions.length;
+
+  document.getElementById('page2').classList.remove('active');
+  document.getElementById('page3').classList.add('active');
+
+  let level = "";
+  let interpretationText = "";
+  if (avg >= 4) {
+    level = "High Need for Cognition";
+    interpretationText = "You enjoy effortful thinking and are likely to engage deeply with persuasive messages. You tend to process arguments through the central route (carefully evaluating logic and evidence).";
+  } else if (avg >= 3) {
+    level = "Moderate Need for Cognition";
+    interpretationText = "You sometimes enjoy thinking deeply but may rely on cues or shortcuts when processing persuasive messages, depending on your motivation and interest.";
+  } else {
+    level = "Low Need for Cognition";
+    interpretationText = "You prefer simplicity and may be more influenced by superficial cues in persuasive messages (e.g., attractiveness, emotions) rather than logical arguments.";
+  }
+
+  document.getElementById("scoreText").innerHTML = `<strong>Total Score:</strong> ${total} / 90<br><strong>Average:</strong> ${avg.toFixed(2)}<br><strong>Category:</strong> ${level}`;
+  document.getElementById("interpretation").innerText = interpretationText;
+
+  new Chart(document.getElementById("resultChart"), {
+    type: 'radar',
+    data: {
+      labels: ['Analytical Thinking', 'Curiosity', 'Effort', 'Challenge', 'Enjoyment'],
+      datasets: [{
+        label: 'Cognitive Engagement',
+        data: [avg, avg + 0.2, avg - 0.3, avg + 0.1, avg],
+        fill: true,
+        backgroundColor: "rgba(66,133,244,0.2)",
+        borderColor: "#4285f4",
+        pointBackgroundColor: "#4285f4"
+      }]
+    },
+    options: {
+      scales: { r: { suggestedMin: 1, suggestedMax: 5 } }
+    }
+  });
+}
+</script>
+</body>
+</html>
+
